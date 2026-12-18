@@ -1,0 +1,280 @@
+\documentclass[12pt,a4paper]{article}
+% Sumber modul AMOLED. Compile dengan pdflatex (TeX Live atau Overleaf), dua kali.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{\hyphenpenalty=10000 \exhyphenpenalty=10000 \AtBeginDocument{\renewcommand{\contentsname}{Daftar Isi}}}
+\usepackage{amssymb}
+\usepackage{geometry,setspace,parskip,titlesec,xcolor,listings,enumitem,fancyhdr}
+\usepackage{booktabs,array,calc,tcolorbox,microtype}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\tcbuselibrary{breakable}
+\geometry{left=2.7cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=3em
+\definecolor{amoledgreen}{RGB}{22,74,128}
+\definecolor{softgreen}{RGB}{230,239,248}
+\definecolor{codebg}{RGB}{246,248,247}
+\definecolor{codeborder}{RGB}{208,220,214}
+\definecolor{darkgray}{RGB}{55,65,75}
+\definecolor{warningyellow}{RGB}{255,247,220}
+\definecolor{warningborder}{RGB}{214,170,60}
+\hypersetup{colorlinks=true,linkcolor=amoledgreen,urlcolor=amoledgreen,pdftitle={Logika Line Following Dasar},pdfauthor={Study Club Tecro}}
+\titleformat{\section}{\Large\bfseries\color{amoledgreen}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{darkgray}}{\thesubsection}{0.6em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\kode}[1]{\texttt{\small #1}}
+\newcommand{\real}[1]{#1}
+\newcounter{none}
+\renewcommand{\arraystretch}{1.25}
+\newtcolorbox{catatan}{breakable,colback=warningyellow,colframe=warningborder,arc=1.5mm,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=10pt,after skip=10pt}
+\lstdefinelanguage{Kotlin}{morekeywords={val,var,fun,class,data,return,if,else,when,is,null,true,false,override,private,const,companion,object,import,package,for,in,while,super,this,or,lateinit},sensitive=true,morecomment=[l]{//},morestring=[b]"}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{amoledgreen}\bfseries,commentstyle=\color{gray},stringstyle=\color{brown!80!black},frame=single,rulecolor=\color{codeborder},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=4,xleftmargin=8pt,xrightmargin=8pt,aboveskip=10pt,belowskip=8pt}
+\usepackage{needspace}
+\let\sectionasli\section
+\renewcommand{\section}{\needspace{9\baselineskip}\sectionasli}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{15pt}
+\lhead{\small PROJECT TECRO}\rhead{\small Pertemuan 5}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries PROJECT TECRO\par}
+\vspace{1.5cm}
+{\Huge\bfseries\color{amoledgreen} Logika Line Following Dasar\par}
+\vspace{0.6cm}
+{\Large Fase 1 Fondasi -- Pertemuan 5\par}
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=softgreen,colframe=amoledgreen,width=0.85\textwidth,arc=2mm,boxrule=0.8pt]
+\centering\textbf{Fokus Belajar}\par\smallskip Tabel kebenaran dan kontrol on-off untuk mengikuti garis.
+\end{tcolorbox}
+\vfill
+{\large Study Club Tecro (Technology \& Robotics)\par}
+\vspace{0.3cm}
+{\large HIMATIF Universitas Darussalam Gontor\par}
+\vspace{1cm}
+\end{titlepage}
+\tableofcontents
+\newpage
+\hypertarget{pendahuluan}{%
+\section{Pendahuluan}\label{pendahuluan}}
+
+Robot sudah bisa bergerak dan melihat. Hari ini keduanya digabung: robot
+membaca sensor, lalu memutuskan sendiri harus maju, belok, atau
+berhenti. Cara paling sederhana ini disebut \textbf{kontrol on-off}.
+
+\hypertarget{tujuan-pembelajaran}{%
+\subsection{Tujuan Pembelajaran}\label{tujuan-pembelajaran}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Menyusun tabel kebenaran sensor dan aksi motor.
+\item
+  Menerjemahkan tabel itu menjadi \kode{if-else} di Arduino.
+\item
+  Menguji logika di Tinkercad dan di simulator line follower.
+\item
+  Menjelaskan kelebihan dan kekurangan kontrol on-off.
+\end{enumerate}
+
+\hypertarget{posisi-sensor}{%
+\section{Posisi Sensor}\label{posisi-sensor}}
+
+Versi dasar memakai \textbf{dua sensor yang mengapit garis}. Saat robot
+lurus, keduanya berada di lantai putih.
+
+\begin{lstlisting}
+         arah jalan
+             ^
+     [K]   |   |   [N]       K = sensor kiri
+           |   |             N = sensor kanan
+           |   |  <- garis
+\end{lstlisting}
+
+Jika robot bergeser ke kanan, garis akan berada di bawah sensor
+\textbf{kiri}. Robot harus \textbf{belok kiri} untuk kembali.
+
+\hypertarget{tabel-kebenaran}{%
+\section{Tabel Kebenaran}\label{tabel-kebenaran}}
+
+\begin{center}\begin{tabular}{@{}ccll@{}}
+\toprule\noalign{}
+Kiri & Kanan & Artinya & Aksi \\
+\midrule\noalign{}
+0 & 0 & Garis di antara kedua sensor & Maju \\
+1 & 0 & Garis bergeser ke kiri & Belok kiri \\
+0 & 1 & Garis bergeser ke kanan & Belok kanan \\
+1 & 1 & Ada garis melintang & Berhenti \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\kode{1} berarti sensor melihat garis, \kode{0} berarti melihat lantai.
+
+\begin{catatan}
+
+Selalu tulis tabel ini sebelum menulis kode. Jika tabelnya benar,
+kodenya tinggal menyalin.
+
+\end{catatan}
+
+\hypertarget{dari-tabel-ke-kode}{%
+\section{Dari Tabel ke Kode}\label{dari-tabel-ke-kode}}
+
+\begin{lstlisting}[language=C++]
+bool kiriGaris = analogRead(SENSOR_KIRI) > AMBANG;
+bool kananGaris = analogRead(SENSOR_KANAN) > AMBANG;
+
+if (!kiriGaris && !kananGaris) {
+  maju();
+} else if (kiriGaris && !kananGaris) {
+  belokKiri();
+} else if (!kiriGaris && kananGaris) {
+  belokKanan();
+} else {
+  berhenti();
+}
+\end{lstlisting}
+
+Belok dilakukan dengan menghentikan roda di sisi belokan:
+
+\begin{lstlisting}[language=C++]
+// roda kiri diam, roda kanan jalan
+void belokKiri()  { aturMotor(LOW, LOW, 0, HIGH, LOW, KECEPATAN); }
+
+// roda kanan diam, roda kiri jalan
+void belokKanan() { aturMotor(HIGH, LOW, KECEPATAN, LOW, LOW, 0); }
+\end{lstlisting}
+
+\hypertarget{kenapa-robot-bergoyang}{%
+\section{Kenapa Robot Bergoyang?}\label{kenapa-robot-bergoyang}}
+
+Kontrol on-off hanya mengenal dua keadaan: belok penuh atau tidak belok.
+Akibatnya robot bergerak zig-zag. Semakin cepat robot, semakin besar
+goyangannya, sampai akhirnya garis terlewat.
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+& On-off (Fase 1) & PID (Fase 2) \\
+\midrule\noalign{}
+Cara berpikir & "Kiri atau kanan?" & "Seberapa jauh dari tengah?" \\
+Gerakan & Zig-zag & Halus \\
+Kecepatan aman & Rendah & Lebih tinggi \\
+Kerumitan kode & Sederhana & Sedang \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Kontrol on-off adalah fondasi yang tepat. Di Fase 2, logika yang sama
+dikembangkan menjadi PID.
+
+\hypertarget{praktik-terpandu-jalur-simulator}{%
+\section{Praktik Terpandu: Jalur
+Simulator}\label{praktik-terpandu-jalur-simulator}}
+
+\textbf{Bagian A. Uji logika di Tinkercad}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Gabungkan rangkaian motor pertemuan 3 dengan \textbf{dua} pengganti
+  sensor pertemuan 4 (A0 kiri, A2 kanan).
+\item
+  Jalankan \kode{01\_on\_off\_2\_sensor} dan buka Serial Monitor.
+\item
+  Atur kedua sensor ke posisi terang. Motor harus berputar maju dengan
+  RPM sama.
+\item
+  Gelapkan sensor kiri. Motor kiri harus diam, motor kanan tetap
+  berputar.
+\item
+  Uji keempat baris tabel kebenaran, lalu catat hasilnya.
+\end{enumerate}
+
+\textbf{Bagian B. Lihat perilakunya di lintasan}
+
+Tinkercad tidak bisa menjalankan robot di lintasan. Untuk melihat
+gerakannya, gunakan simulator line follower di browser (alamatnya ada di
+\kode{SIMULATOR.\allowbreak{}md}):
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Buka simulator, pilih lintasan contoh.
+\item
+  Atur I dan D menjadi 0. Kini robot hanya memakai P, mirip kontrol
+  sederhana.
+\item
+  Naikkan P sedikit demi sedikit. Amati kapan robot mulai bergoyang.
+\item
+  Naikkan kecepatan. Amati kapan robot keluar lintasan di tikungan.
+\item
+  Gambar lintasanmu sendiri dengan fitur \textbf{Draw track}, lalu uji
+  lagi.
+\end{enumerate}
+
+Catat pengamatanmu. Data ini menjadi bahan pertemuan PID di Fase 2.
+
+\hypertarget{praktik-terpandu-jalur-alat}{%
+\section{Praktik Terpandu: Jalur
+Alat}\label{praktik-terpandu-jalur-alat}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Pasang dua modul sensor mengapit garis, jarak antarsensor sedikit
+  lebih lebar dari lakban.
+\item
+  Unggah \kode{01\_on\_off\_2\_sensor} dengan roda diangkat. Tutup
+  sensor dengan kertas hitam dan cek arah roda sesuai tabel.
+\item
+  Turunkan robot di lintasan lurus dengan \kode{KECEPATAN} 120 sampai
+  150.
+\item
+  Jika robot justru menjauhi garis, kemungkinan kabel sensor kiri dan
+  kanan tertukar.
+\end{enumerate}
+
+\hypertarget{rangkuman}{%
+\section{Rangkuman}\label{rangkuman}}
+
+\begin{itemize}
+\tightlist
+\item
+  Logika line follower dimulai dari tabel kebenaran.
+\item
+  Kontrol on-off sederhana, tetapi membuat robot zig-zag.
+\item
+  Kecepatan rendah membuat kontrol on-off lebih stabil.
+\item
+  PID di Fase 2 memperhalus gerakan ini.
+\end{itemize}
+
+\hypertarget{untuk-pemateri-rencana-90-menit}{%
+\section{Untuk Pemateri: Rencana 90
+Menit}\label{untuk-pemateri-rencana-90-menit}}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Waktu & Kegiatan \\
+\midrule\noalign{}
+10 menit & Review pembacaan sensor dan ambang \\
+15 menit & Posisi sensor dan tabel kebenaran, kerjakan di papan \\
+15 menit & Dari tabel ke kode \\
+25 menit & Uji logika di Tinkercad \\
+15 menit & Simulator lintasan: P saja, naikkan kecepatan \\
+10 menit & Cek pemahaman dan penjelasan tugas \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Peragakan tabel kebenaran dengan dua peserta sebagai "sensor" dan satu
+peserta sebagai "robot". Cara ini cepat membuat logika belok terasa
+masuk akal.
+\end{document}

@@ -1,0 +1,312 @@
+\documentclass[12pt,a4paper]{article}
+% Sumber modul AMOLED. Compile dengan pdflatex (TeX Live atau Overleaf), dua kali.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{\hyphenpenalty=10000 \exhyphenpenalty=10000 \AtBeginDocument{\renewcommand{\contentsname}{Daftar Isi}}}
+\usepackage{amssymb}
+\usepackage{geometry,setspace,parskip,titlesec,xcolor,listings,enumitem,fancyhdr}
+\usepackage{booktabs,array,calc,tcolorbox,microtype}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\tcbuselibrary{breakable}
+\geometry{left=2.7cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=3em
+\definecolor{amoledgreen}{RGB}{22,74,128}
+\definecolor{softgreen}{RGB}{230,239,248}
+\definecolor{codebg}{RGB}{246,248,247}
+\definecolor{codeborder}{RGB}{208,220,214}
+\definecolor{darkgray}{RGB}{55,65,75}
+\definecolor{warningyellow}{RGB}{255,247,220}
+\definecolor{warningborder}{RGB}{214,170,60}
+\hypersetup{colorlinks=true,linkcolor=amoledgreen,urlcolor=amoledgreen,pdftitle={Sensor IR dan Pembacaan Data},pdfauthor={Study Club Tecro}}
+\titleformat{\section}{\Large\bfseries\color{amoledgreen}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{darkgray}}{\thesubsection}{0.6em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\kode}[1]{\texttt{\small #1}}
+\newcommand{\real}[1]{#1}
+\newcounter{none}
+\renewcommand{\arraystretch}{1.25}
+\newtcolorbox{catatan}{breakable,colback=warningyellow,colframe=warningborder,arc=1.5mm,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=10pt,after skip=10pt}
+\lstdefinelanguage{Kotlin}{morekeywords={val,var,fun,class,data,return,if,else,when,is,null,true,false,override,private,const,companion,object,import,package,for,in,while,super,this,or,lateinit},sensitive=true,morecomment=[l]{//},morestring=[b]"}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{amoledgreen}\bfseries,commentstyle=\color{gray},stringstyle=\color{brown!80!black},frame=single,rulecolor=\color{codeborder},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=4,xleftmargin=8pt,xrightmargin=8pt,aboveskip=10pt,belowskip=8pt}
+\usepackage{needspace}
+\let\sectionasli\section
+\renewcommand{\section}{\needspace{9\baselineskip}\sectionasli}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{15pt}
+\lhead{\small PROJECT TECRO}\rhead{\small Pertemuan 4}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries PROJECT TECRO\par}
+\vspace{1.5cm}
+{\Huge\bfseries\color{amoledgreen} Sensor IR dan Pembacaan Data\par}
+\vspace{0.6cm}
+{\Large Fase 1 Fondasi -- Pertemuan 4\par}
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=softgreen,colframe=amoledgreen,width=0.85\textwidth,arc=2mm,boxrule=0.8pt]
+\centering\textbf{Fokus Belajar}\par\smallskip Membaca sensor garis, menentukan ambang, dan kalibrasi.
+\end{tcolorbox}
+\vfill
+{\large Study Club Tecro (Technology \& Robotics)\par}
+\vspace{0.3cm}
+{\large HIMATIF Universitas Darussalam Gontor\par}
+\vspace{1cm}
+\end{titlepage}
+\tableofcontents
+\newpage
+\hypertarget{pendahuluan}{%
+\section{Pendahuluan}\label{pendahuluan}}
+
+Robot belum bisa mengikuti garis jika ia tidak bisa \textbf{melihat}
+garis. Matanya adalah sensor inframerah (IR) yang menghadap ke lantai.
+Hari ini kita membaca sensor, memahami angkanya, lalu mengubahnya
+menjadi keputusan: garis atau lantai.
+
+\hypertarget{tujuan-pembelajaran}{%
+\subsection{Tujuan Pembelajaran}\label{tujuan-pembelajaran}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Menjelaskan cara sensor IR membedakan warna hitam dan putih.
+\item
+  Membaca nilai analog dengan \kode{analog\allowbreak{}Read} dan nilai
+  digital dengan \kode{digital\allowbreak{}Read}.
+\item
+  Menentukan ambang batas (\emph{threshold}) dari hasil pengamatan.
+\item
+  Membuat program kalibrasi sederhana.
+\end{enumerate}
+
+\hypertarget{cara-kerja-sensor-tcrt5000}{%
+\section{Cara Kerja Sensor TCRT5000}\label{cara-kerja-sensor-tcrt5000}}
+
+Sensor TCRT5000 berisi dua bagian: \textbf{LED inframerah} yang
+memancarkan cahaya tak terlihat, dan \textbf{fototransistor} yang
+menangkap pantulannya.
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+Permukaan & Pantulan & Nilai analog (umumnya) \\
+\midrule\noalign{}
+Putih & Banyak & Rendah \\
+Hitam & Sedikit & Tinggi \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Modul TCRT5000 biasanya punya dua keluaran:
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pin
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jenis
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Keterangan
+\end{minipage} \\
+\midrule\noalign{}
+AO & Analog & Angka 0 sampai 1023, lebih detail \\
+DO & Digital & HIGH atau LOW, ambangnya diatur potensiometer di modul \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Tecro memakai \textbf{AO}, karena angka yang detail memudahkan kalibrasi
+dan dibutuhkan untuk kontrol PID di Fase 2.
+
+\begin{catatan}
+
+Arah angka bisa berbeda antar-modul. Jangan menebak, buktikan dengan
+Serial Monitor.
+
+\end{catatan}
+
+\hypertarget{pengganti-sensor-di-simulator}{%
+\section{Pengganti Sensor di
+Simulator}\label{pengganti-sensor-di-simulator}}
+
+Tinkercad belum menyediakan sensor garis. Kita menggantinya dengan
+komponen yang menghasilkan tegangan berubah-ubah:
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pengganti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cara mengubah nilai
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kapan dipakai
+\end{minipage} \\
+\midrule\noalign{}
+Potensiometer & Putar kenop saat simulasi & Uji cepat logika program \\
+Photoresistor + resistor 10 k\(\Omega\) & Geser slider cahaya saat
+simulasi & Lebih mirip sensor asli \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Rangkaian photoresistor sebagai pembagi tegangan:
+
+\begin{lstlisting}
+5V ---[ resistor 10k ]---+---[ photoresistor ]--- GND
+                         |
+                         +--- A0
+\end{lstlisting}
+
+Dengan susunan ini, keadaan \textbf{gelap} menghasilkan angka
+\textbf{tinggi}, sama seperti sensor asli di atas garis hitam. Jadi
+aturan Tecro berlaku di kedua jalur: \textbf{nilai tinggi berarti
+garis}.
+
+\hypertarget{membaca-nilai-analog}{%
+\section{Membaca Nilai Analog}\label{membaca-nilai-analog}}
+
+\begin{lstlisting}[language=C++]
+const int SENSOR_KIRI = A0;
+const int SENSOR_TENGAH = A1;
+const int SENSOR_KANAN = A2;
+
+void loop() {
+  int kiri = analogRead(SENSOR_KIRI);   // 0 sampai 1023
+  Serial.println(kiri);
+  delay(200);
+}
+\end{lstlisting}
+
+\kode{analog\allowbreak{}Read} mengubah tegangan 0 sampai 5 V menjadi
+angka 0 sampai 1023. Tegangan 2,5 V kira-kira menjadi 512.
+
+\hypertarget{ambang-batas}{%
+\section{Ambang Batas}\label{ambang-batas}}
+
+Catat nilai sensor di dua keadaan, lalu ambil nilai tengahnya:
+
+\begin{center}\begin{tabular}{@{}lc@{}}
+\toprule\noalign{}
+Keadaan & Contoh nilai \\
+\midrule\noalign{}
+Di atas lantai putih & 120 \\
+Di atas garis hitam & 860 \\
+\textbf{Ambang = (120 + 860) / 2} & \textbf{490} \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\begin{lstlisting}[language=C++]
+bool diAtasGaris(int pin) {
+  return analogRead(pin) > AMBANG;
+}
+\end{lstlisting}
+
+Ambang di tengah memberi ruang aman terhadap perubahan cahaya ruangan
+dan tinggi sensor.
+
+\hypertarget{kalibrasi-otomatis}{%
+\section{Kalibrasi Otomatis}\label{kalibrasi-otomatis}}
+
+Mengisi ambang secara manual harus diulang setiap kali tempat atau
+cahaya berubah. Program bisa melakukannya sendiri:
+
+\begin{lstlisting}[language=C++]
+unsigned long mulai = millis();
+while (millis() - mulai < 5000) {   // selama 5 detik
+  int nilai = analogRead(SENSOR);
+  if (nilai < nilaiMin) nilaiMin = nilai;
+  if (nilai > nilaiMax) nilaiMax = nilai;
+}
+ambang = (nilaiMin + nilaiMax) / 2;
+\end{lstlisting}
+
+Selama 5 detik itu, sensor digerakkan melewati garis dan lantai.
+\kode{millis()} adalah jam internal Arduino dalam milidetik.
+
+\hypertarget{praktik-terpandu-jalur-simulator}{%
+\section{Praktik Terpandu: Jalur
+Simulator}\label{praktik-terpandu-jalur-simulator}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Buat rangkaian tiga photoresistor sesuai gambar di atas, masing-masing
+  ke A0, A1, dan A2.
+\item
+  Jalankan \kode{01\_baca\_sensor}, buka Serial Monitor.
+\item
+  Klik salah satu photoresistor saat simulasi berjalan, lalu geser
+  slider cahayanya. Catat angka saat paling terang dan paling gelap.
+\item
+  Isi \kode{AMBANG} di \kode{02\_ambang\_batas} dengan nilai tengahnya,
+  lalu jalankan. Pola \kode{0 1 0} berarti garis di tengah.
+\item
+  Jalankan \kode{03\_kalibrasi\_otomatis} dan geser slider selama 5
+  detik pertama.
+\end{enumerate}
+
+\hypertarget{praktik-terpandu-jalur-alat}{%
+\section{Praktik Terpandu: Jalur
+Alat}\label{praktik-terpandu-jalur-alat}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Sambungkan modul TCRT5000: VCC ke 5V, GND ke GND, AO ke A0.
+\item
+  Siapkan kertas putih dengan sepotong lakban hitam selebar sekitar 2
+  cm.
+\item
+  Jalankan \kode{01\_baca\_sensor}. Gerakkan sensor perlahan dari kertas
+  ke lakban dengan jarak tetap.
+\item
+  Coba tiga jarak sensor ke kertas, misalnya 3 mm, 8 mm, dan 15 mm.
+  Catat selisih nilai putih dan hitam di setiap jarak.
+\end{enumerate}
+
+Pada jarak yang terlalu jauh, selisih nilainya mengecil sampai garis
+sulit dibedakan. Jarak terbaik itulah yang dipakai saat merakit robot di
+pertemuan 6.
+
+\hypertarget{rangkuman}{%
+\section{Rangkuman}\label{rangkuman}}
+
+\begin{itemize}
+\tightlist
+\item
+  Sensor IR mengukur pantulan: putih memantul banyak, hitam sedikit.
+\item
+  Tecro memakai keluaran analog (AO) dan aturan "nilai tinggi = garis".
+\item
+  Ambang diambil dari tengah nilai putih dan hitam.
+\item
+  Kalibrasi harus diulang setiap tempat atau cahaya berubah.
+\end{itemize}
+
+\hypertarget{untuk-pemateri-rencana-90-menit}{%
+\section{Untuk Pemateri: Rencana 90
+Menit}\label{untuk-pemateri-rencana-90-menit}}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Waktu & Kegiatan \\
+\midrule\noalign{}
+10 menit & Review rangkaian motor \\
+15 menit & Cara kerja sensor IR, analog dan digital \\
+25 menit & Praktik baca sensor dan ambang di Tinkercad \\
+15 menit & Kalibrasi otomatis \\
+15 menit & Uji jarak sensor asli, jika ada \\
+10 menit & Cek pemahaman dan penjelasan tugas \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+\end{document}

@@ -1,0 +1,360 @@
+\documentclass[12pt,a4paper]{article}
+% Sumber modul AMOLED. Compile dengan pdflatex (TeX Live atau Overleaf), dua kali.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{\hyphenpenalty=10000 \exhyphenpenalty=10000 \AtBeginDocument{\renewcommand{\contentsname}{Daftar Isi}}}
+\usepackage{amssymb}
+\usepackage{geometry,setspace,parskip,titlesec,xcolor,listings,enumitem,fancyhdr}
+\usepackage{booktabs,array,calc,tcolorbox,microtype}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\tcbuselibrary{breakable}
+\geometry{left=2.7cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=3em
+\definecolor{amoledgreen}{RGB}{22,74,128}
+\definecolor{softgreen}{RGB}{230,239,248}
+\definecolor{codebg}{RGB}{246,248,247}
+\definecolor{codeborder}{RGB}{208,220,214}
+\definecolor{darkgray}{RGB}{55,65,75}
+\definecolor{warningyellow}{RGB}{255,247,220}
+\definecolor{warningborder}{RGB}{214,170,60}
+\hypersetup{colorlinks=true,linkcolor=amoledgreen,urlcolor=amoledgreen,pdftitle={Elektronika Dasar},pdfauthor={Study Club Tecro}}
+\titleformat{\section}{\Large\bfseries\color{amoledgreen}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{darkgray}}{\thesubsection}{0.6em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\kode}[1]{\texttt{\small #1}}
+\newcommand{\real}[1]{#1}
+\newcounter{none}
+\renewcommand{\arraystretch}{1.25}
+\newtcolorbox{catatan}{breakable,colback=warningyellow,colframe=warningborder,arc=1.5mm,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=10pt,after skip=10pt}
+\lstdefinelanguage{Kotlin}{morekeywords={val,var,fun,class,data,return,if,else,when,is,null,true,false,override,private,const,companion,object,import,package,for,in,while,super,this,or,lateinit},sensitive=true,morecomment=[l]{//},morestring=[b]"}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{amoledgreen}\bfseries,commentstyle=\color{gray},stringstyle=\color{brown!80!black},frame=single,rulecolor=\color{codeborder},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=4,xleftmargin=8pt,xrightmargin=8pt,aboveskip=10pt,belowskip=8pt}
+\usepackage{needspace}
+\let\sectionasli\section
+\renewcommand{\section}{\needspace{9\baselineskip}\sectionasli}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{15pt}
+\lhead{\small PROJECT TECRO}\rhead{\small Pertemuan 1}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries PROJECT TECRO\par}
+\vspace{1.5cm}
+{\Huge\bfseries\color{amoledgreen} Elektronika Dasar\par}
+\vspace{0.6cm}
+{\Large Fase 1 Fondasi -- Pertemuan 1\par}
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=softgreen,colframe=amoledgreen,width=0.85\textwidth,arc=2mm,boxrule=0.8pt]
+\centering\textbf{Fokus Belajar}\par\smallskip Tegangan, arus, hambatan, breadboard, dan multimeter, dengan Tinkercad atau komponen asli.
+\end{tcolorbox}
+\vfill
+{\large Study Club Tecro (Technology \& Robotics)\par}
+\vspace{0.3cm}
+{\large HIMATIF Universitas Darussalam Gontor\par}
+\vspace{1cm}
+\end{titlepage}
+\tableofcontents
+\newpage
+\hypertarget{pendahuluan}{%
+\section{Pendahuluan}\label{pendahuluan}}
+
+Selama 12 minggu kita akan membangun \textbf{Line Follower Robot}, yaitu
+robot yang berjalan sendiri mengikuti garis hitam. Sebelum menyentuh
+robot, kita harus paham dulu bahasa dasarnya: listrik.
+
+Pertemuan ini bisa diikuti \textbf{tanpa membeli komponen apa pun}.
+Semua praktik dikerjakan di \textbf{Tinkercad Circuits}, simulator
+elektronika gratis di browser. Jika study club punya kit, praktik yang
+sama bisa diulang dengan komponen asli.
+
+\hypertarget{tujuan-pembelajaran}{%
+\subsection{Tujuan Pembelajaran}\label{tujuan-pembelajaran}}
+
+Setelah menyelesaikan modul ini, kamu mampu:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Menjelaskan tegangan, arus, dan hambatan dengan bahasa sendiri.
+\item
+  Menghitung resistor untuk LED dengan Hukum Ohm.
+\item
+  Membaca jalur breadboard dan merangkai LED dengan benar.
+\item
+  Mengukur tegangan dan arus dengan multimeter, virtual maupun asli.
+\end{enumerate}
+
+\hypertarget{dua-jalur-praktik}{%
+\subsection{Dua Jalur Praktik}\label{dua-jalur-praktik}}
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jalur Simulator (Rp0)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jalur Alat
+\end{minipage} \\
+\midrule\noalign{}
+Tempat & Tinkercad Circuits & Meja praktik \\
+Sumber listrik & Pin 5V Arduino virtual & Pin 5V Arduino lewat kabel
+USB \\
+Alat ukur & Multimeter virtual & Multimeter digital \\
+Risiko salah rangkai & Tidak ada & LED atau komponen bisa rusak \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Kedua jalur memakai rangkaian yang sama, jadi yang dipelajari di
+simulator langsung berlaku di alat asli.
+
+\hypertarget{tiga-besaran-listrik}{%
+\section{Tiga Besaran Listrik}\label{tiga-besaran-listrik}}
+
+Bayangkan air di dalam pipa:
+
+\begin{center}\begin{tabular}{@{}llll@{}}
+\toprule\noalign{}
+Besaran & Simbol & Satuan & Ibarat air \\
+\midrule\noalign{}
+Tegangan & V & Volt (V) & Tekanan air \\
+Arus & I & Ampere (A) & Banyaknya air yang mengalir \\
+Hambatan & R & Ohm (\(\Omega\)) & Pipa yang menyempit \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Ketiganya dihubungkan oleh \textbf{Hukum Ohm}:
+
+\begin{lstlisting}
+V = I x R        I = V / R        R = V / I
+\end{lstlisting}
+
+Arus listrik hanya mengalir jika jalurnya \textbf{tertutup}: dari kutub
+positif, melewati komponen, lalu kembali ke kutub negatif (GND).
+
+\hypertarget{mengenal-komponen}{%
+\section{Mengenal Komponen}\label{mengenal-komponen}}
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Komponen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fungsi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hal penting
+\end{minipage} \\
+\midrule\noalign{}
+Resistor & Membatasi arus & Tidak punya kutub, boleh dipasang
+terbalik \\
+LED & Lampu kecil & Punya kutub. Kaki panjang = anoda (+) \\
+Push button & Saklar tekan & Menyambung jalur saat ditekan \\
+Breadboard & Papan rangkai tanpa solder & Lihat bagian berikutnya \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\hypertarget{membaca-kode-warna-resistor}{%
+\subsection{Membaca Kode Warna
+Resistor}\label{membaca-kode-warna-resistor}}
+
+Resistor 4 gelang dibaca dari gelang yang paling dekat ke ujung:
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+Gelang & Arti & Contoh 220 \(\Omega\) \\
+\midrule\noalign{}
+1 & Angka pertama & Merah = 2 \\
+2 & Angka kedua & Merah = 2 \\
+3 & Pengali & Cokelat = \(\times 10\) \\
+4 & Toleransi & Emas = \(\pm 5\)\% \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Di Tinkercad, nilai resistor cukup diketik di panel pengaturan. Pada
+komponen asli, bila ragu, ukur saja dengan multimeter mode \(\Omega\).
+
+\hypertarget{breadboard}{%
+\section{Breadboard}\label{breadboard}}
+
+\begin{lstlisting}
+  +  -          a b c d e     f g h i j          +  -
+  |  |    1     o-o-o-o-o     o-o-o-o-o    1     |  |
+  |  |    2     o-o-o-o-o     o-o-o-o-o    2     |  |
+  |  |    3     o-o-o-o-o     o-o-o-o-o    3     |  |
+ jalur daya     baris a-e     baris f-j       jalur daya
+ (tegak)        tersambung    tersambung      (tegak)
+\end{lstlisting}
+
+\begin{itemize}
+\tightlist
+\item
+  Lima lubang dalam \textbf{satu baris} (a sampai e) saling tersambung.
+\item
+  Celah di tengah \textbf{memutus} sisi kiri dan kanan.
+\item
+  Jalur \textbf{+} dan \textbf{-} di pinggir tersambung memanjang ke
+  bawah.
+\end{itemize}
+
+Kesalahan paling umum: kedua kaki LED ditancapkan di baris yang sama,
+sehingga LED terhubung singkat dan tidak menyala.
+
+\hypertarget{menghitung-resistor-led}{%
+\section{Menghitung Resistor LED}\label{menghitung-resistor-led}}
+
+LED merah membutuhkan tegangan sekitar 2 V dan arus aman sekitar 10
+sampai 20 mA. Sumber kita 5 V.
+
+\begin{lstlisting}
+Tegangan untuk resistor = 5 V - 2 V = 3 V
+R = V / I = 3 V / 0,015 A = 200 ohm
+Nilai yang tersedia di pasaran: 220 ohm
+Arus sebenarnya = 3 V / 220 ohm = sekitar 13,6 mA
+\end{lstlisting}
+
+\begin{catatan}
+
+Jangan pernah memasang LED langsung ke 5 V tanpa resistor. Arus akan
+terlalu besar dan LED bisa rusak.
+
+\end{catatan}
+
+\hypertarget{multimeter}{%
+\section{Multimeter}\label{multimeter}}
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Mengukur
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Posisi selektor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cara memasang probe
+\end{minipage} \\
+\midrule\noalign{}
+Tegangan & V (DC) & \textbf{Paralel}: kedua probe mengapit komponen \\
+Arus & mA atau A & \textbf{Seri}: rangkaian diputus, multimeter menjadi
+jembatan \\
+Hambatan & \(\Omega\) & Komponen dilepas dari rangkaian yang
+bertegangan \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\begin{catatan}
+
+Mengukur arus dengan probe dipasang paralel sama dengan membuat jalur
+pendek. Pada multimeter asli, sekring di dalamnya bisa putus. Selalu cek
+posisi selektor sebelum menempelkan probe.
+
+\end{catatan}
+
+\hypertarget{praktik-terpandu-jalur-simulator}{%
+\section{Praktik Terpandu: Jalur
+Simulator}\label{praktik-terpandu-jalur-simulator}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Buka \kode{tinkercad.\allowbreak{}com}, masuk dengan akun Autodesk,
+  lalu pilih \textbf{Circuits} dan \textbf{Create new Circuit}.
+\item
+  Seret \textbf{Arduino Uno R3} dan \textbf{Breadboard Small} ke area
+  kerja. Arduino hanya dipakai sebagai sumber 5 V, tanpa kode.
+\item
+  Hubungkan pin \textbf{5V} Arduino ke jalur \textbf{+} breadboard, dan
+  pin \textbf{GND} ke jalur \textbf{-}.
+\item
+  Pasang resistor dari jalur \textbf{+} ke baris 10. Ubah nilainya
+  menjadi \textbf{220 \(\Omega\)}.
+\item
+  Pasang LED: anoda (kaki yang bengkok di Tinkercad) di baris 10, katoda
+  di baris 12.
+\item
+  Hubungkan baris 12 ke jalur \textbf{-}.
+\item
+  Klik \textbf{Start Simulation}. LED menyala.
+\item
+  Tambahkan \textbf{Multimeter} mode \textbf{Voltage}, tempelkan probe
+  di kedua kaki resistor. Catat hasilnya.
+\item
+  Ubah multimeter ke mode \textbf{Current}. Putus kabel dari baris 12 ke
+  jalur -, lalu jadikan multimeter penghubungnya. Catat arusnya.
+\end{enumerate}
+
+Bandingkan hasil ukur dengan hitungan di atas. Selisih sedikit itu
+wajar, karena tegangan LED tidak tepat 2 V.
+
+\hypertarget{praktik-terpandu-jalur-alat}{%
+\section{Praktik Terpandu: Jalur
+Alat}\label{praktik-terpandu-jalur-alat}}
+
+Rangkaiannya sama persis. Yang berbeda:
+
+\begin{itemize}
+\tightlist
+\item
+  Sumber 5 V berasal dari Arduino yang tersambung ke laptop dengan kabel
+  USB.
+\item
+  Cabut kabel USB setiap kali mengubah rangkaian.
+\item
+  Cek kaki LED sebelum memasang: kaki panjang adalah anoda.
+\item
+  Untuk mengukur arus, pindahkan kabel merah multimeter ke lubang
+  \textbf{mA} dan kembalikan ke lubang \textbf{V\(\Omega\)} setelah
+  selesai.
+\end{itemize}
+
+\hypertarget{rangkuman}{%
+\section{Rangkuman}\label{rangkuman}}
+
+\begin{itemize}
+\tightlist
+\item
+  Listrik mengalir di jalur tertutup dari + ke GND.
+\item
+  Hukum Ohm: V = I \(\times\) R.
+\item
+  LED selalu butuh resistor dan punya arah pemasangan.
+\item
+  Tegangan diukur paralel, arus diukur seri.
+\end{itemize}
+
+Latihan, tugas, dan pertanyaan cek pemahaman ada di
+\kode{README.\allowbreak{}md} pertemuan ini.
+
+\hypertarget{untuk-pemateri-rencana-90-menit}{%
+\section{Untuk Pemateri: Rencana 90
+Menit}\label{untuk-pemateri-rencana-90-menit}}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Waktu & Kegiatan \\
+\midrule\noalign{}
+10 menit & Pembukaan, target akhir bootcamp, dua jalur praktik \\
+15 menit & Tegangan, arus, hambatan, Hukum Ohm \\
+10 menit & Komponen, kode warna, breadboard \\
+30 menit & Praktik LED dan multimeter di Tinkercad \\
+15 menit & Demo atau praktik dengan alat asli, jika ada kit \\
+10 menit & Cek pemahaman dan penjelasan tugas \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Minta peserta membuat akun Tinkercad sebelum pertemuan. Pendaftaran
+membutuhkan email aktif dan bisa memakan waktu.
+\end{document}

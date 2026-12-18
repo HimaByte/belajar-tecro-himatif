@@ -1,0 +1,341 @@
+\documentclass[12pt,a4paper]{article}
+% Sumber modul AMOLED. Compile dengan pdflatex (TeX Live atau Overleaf), dua kali.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{\hyphenpenalty=10000 \exhyphenpenalty=10000 \AtBeginDocument{\renewcommand{\contentsname}{Daftar Isi}}}
+\usepackage{amssymb}
+\usepackage{geometry,setspace,parskip,titlesec,xcolor,listings,enumitem,fancyhdr}
+\usepackage{booktabs,array,calc,tcolorbox,microtype}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\tcbuselibrary{breakable}
+\geometry{left=2.7cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=3em
+\definecolor{amoledgreen}{RGB}{22,74,128}
+\definecolor{softgreen}{RGB}{230,239,248}
+\definecolor{codebg}{RGB}{246,248,247}
+\definecolor{codeborder}{RGB}{208,220,214}
+\definecolor{darkgray}{RGB}{55,65,75}
+\definecolor{warningyellow}{RGB}{255,247,220}
+\definecolor{warningborder}{RGB}{214,170,60}
+\hypersetup{colorlinks=true,linkcolor=amoledgreen,urlcolor=amoledgreen,pdftitle={Arduino dan C++ Dasar},pdfauthor={Study Club Tecro}}
+\titleformat{\section}{\Large\bfseries\color{amoledgreen}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{darkgray}}{\thesubsection}{0.6em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\kode}[1]{\texttt{\small #1}}
+\newcommand{\real}[1]{#1}
+\newcounter{none}
+\renewcommand{\arraystretch}{1.25}
+\newtcolorbox{catatan}{breakable,colback=warningyellow,colframe=warningborder,arc=1.5mm,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=10pt,after skip=10pt}
+\lstdefinelanguage{Kotlin}{morekeywords={val,var,fun,class,data,return,if,else,when,is,null,true,false,override,private,const,companion,object,import,package,for,in,while,super,this,or,lateinit},sensitive=true,morecomment=[l]{//},morestring=[b]"}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{amoledgreen}\bfseries,commentstyle=\color{gray},stringstyle=\color{brown!80!black},frame=single,rulecolor=\color{codeborder},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=4,xleftmargin=8pt,xrightmargin=8pt,aboveskip=10pt,belowskip=8pt}
+\usepackage{needspace}
+\let\sectionasli\section
+\renewcommand{\section}{\needspace{9\baselineskip}\sectionasli}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{15pt}
+\lhead{\small PROJECT TECRO}\rhead{\small Pertemuan 2}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries PROJECT TECRO\par}
+\vspace{1.5cm}
+{\Huge\bfseries\color{amoledgreen} Arduino dan C++ Dasar\par}
+\vspace{0.6cm}
+{\Large Fase 1 Fondasi -- Pertemuan 2\par}
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=softgreen,colframe=amoledgreen,width=0.85\textwidth,arc=2mm,boxrule=0.8pt]
+\centering\textbf{Fokus Belajar}\par\smallskip Struktur program, variabel, fungsi, dan Serial Monitor.
+\end{tcolorbox}
+\vfill
+{\large Study Club Tecro (Technology \& Robotics)\par}
+\vspace{0.3cm}
+{\large HIMATIF Universitas Darussalam Gontor\par}
+\vspace{1cm}
+\end{titlepage}
+\tableofcontents
+\newpage
+\hypertarget{pendahuluan}{%
+\section{Pendahuluan}\label{pendahuluan}}
+
+Arduino adalah otak robot kita. Ia membaca sensor, berpikir sesuai
+program, lalu memerintah motor. Hari ini kita belajar menulis program
+untuknya dengan bahasa \textbf{C++ versi Arduino}.
+
+Tinkercad bisa menjalankan program Arduino sungguhan, lengkap dengan
+Serial Monitor. Kode yang lolos di simulator dapat langsung diunggah ke
+Arduino asli tanpa perubahan.
+
+\hypertarget{tujuan-pembelajaran}{%
+\subsection{Tujuan Pembelajaran}\label{tujuan-pembelajaran}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Menjelaskan fungsi \kode{setup()} dan \kode{loop()}.
+\item
+  Mengendalikan pin dengan \kode{pin\allowbreak{}Mode} dan
+  \kode{digital\allowbreak{}Write}.
+\item
+  Membuat variabel, konstanta, percabangan, dan perulangan.
+\item
+  Membuat fungsi dengan parameter.
+\item
+  Menampilkan data di Serial Monitor.
+\end{enumerate}
+
+\hypertarget{mengenal-arduino-uno}{%
+\section{Mengenal Arduino Uno}\label{mengenal-arduino-uno}}
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bagian
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fungsi
+\end{minipage} \\
+\midrule\noalign{}
+Pin digital 0 sampai 13 & Keluar atau masuk sinyal HIGH (5 V) dan LOW (0
+V) \\
+Pin bertanda \textasciitilde{} (3, 5, 6, 9, 10, 11) & Bisa mengatur
+kecepatan atau kecerahan (PWM) \\
+Pin analog A0 sampai A5 & Membaca tegangan 0 sampai 5 V sebagai angka 0
+sampai 1023 \\
+Pin 5V dan GND & Sumber listrik untuk komponen kecil \\
+LED bertanda L & LED bawaan yang tersambung ke pin 13 \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\begin{catatan}
+
+Pin 0 dan 1 dipakai untuk komunikasi dengan laptop. Hindari memakainya
+untuk komponen.
+
+\end{catatan}
+
+\hypertarget{struktur-program}{%
+\section{Struktur Program}\label{struktur-program}}
+
+\begin{lstlisting}[language=C++]
+void setup() {
+  // dijalankan SEKALI saat Arduino menyala
+}
+
+void loop() {
+  // dijalankan BERULANG terus-menerus
+}
+\end{lstlisting}
+
+Robot line follower bekerja persis seperti ini: \kode{setup()}
+menyiapkan pin, lalu \kode{loop()} mengulang "baca sensor, putuskan
+arah, gerakkan motor" ratusan kali per detik.
+
+\hypertarget{program-pertama-blink}{%
+\section{Program Pertama: Blink}\label{program-pertama-blink}}
+
+\begin{lstlisting}[language=C++]
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(1000);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(1000);
+}
+\end{lstlisting}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Perintah & Arti \\
+\midrule\noalign{}
+\kode{pin\allowbreak{}Mode(pin, OUTPUT)} & Pin dipakai untuk
+mengeluarkan listrik \\
+\kode{digital\allowbreak{}Write(pin, HIGH)} & Pin diberi 5 V \\
+\kode{delay(1000)} & Diam selama 1000 milidetik \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Setiap perintah diakhiri titik koma \kode{;}. Huruf besar dan kecil
+dibedakan: \kode{pin\allowbreak{}Mode} benar, \kode{pinmode} salah.
+
+\hypertarget{variabel-dan-tipe-data}{%
+\section{Variabel dan Tipe Data}\label{variabel-dan-tipe-data}}
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+Tipe & Isi & Contoh \\
+\midrule\noalign{}
+\kode{int} & Bilangan bulat & \kode{int kecepatan = 150;} \\
+\kode{float} & Bilangan desimal &
+\kode{float tegangan = 4.\allowbreak{}8;} \\
+\kode{bool} & Benar atau salah &
+\kode{bool di\allowbreak{}Garis = true;} \\
+\kode{const int} & Nilai tetap & \kode{const int PIN\_LED = 9;} \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Biasakan memberi nama pin dengan \kode{const int}. Jika kabel dipindah,
+cukup ubah satu baris.
+
+\hypertarget{percabangan-dan-perulangan}{%
+\section{Percabangan dan Perulangan}\label{percabangan-dan-perulangan}}
+
+\begin{lstlisting}[language=C++]
+if (nilaiSensor > 500) {
+  Serial.println("Garis");
+} else {
+  Serial.println("Lantai");
+}
+
+for (int i = 0; i < 3; i++) {
+  // diulang 3 kali: i = 0, 1, 2
+}
+\end{lstlisting}
+
+Operator perbandingan: \kode{==} sama dengan, \kode{!=} tidak sama,
+\kode{>}, \kode{<}, \kode{>=}, \kode{<=}. Operator logika: \kode{\&\&}
+dan, \kode{||} atau, \kode{!} bukan.
+
+\begin{catatan}
+
+Satu tanda \kode{=} berarti mengisi. Dua tanda \kode{==} berarti
+membandingkan. Tertukar keduanya adalah kesalahan yang sering terjadi.
+
+\end{catatan}
+
+\hypertarget{fungsi}{%
+\section{Fungsi}\label{fungsi}}
+
+\begin{lstlisting}[language=C++]
+void kedip(int berapaKali, int jedaMs) {
+  for (int i = 0; i < berapaKali; i++) {
+    digitalWrite(PIN_LED, HIGH);
+    delay(jedaMs);
+    digitalWrite(PIN_LED, LOW);
+    delay(jedaMs);
+  }
+}
+\end{lstlisting}
+
+\kode{void} berarti fungsi tidak mengembalikan nilai. Mulai pertemuan 3,
+kita akan punya fungsi seperti \kode{maju()},
+\kode{belok\allowbreak{}Kiri()}, dan \kode{berhenti()}.
+
+\hypertarget{serial-monitor}{%
+\section{Serial Monitor}\label{serial-monitor}}
+
+\begin{lstlisting}[language=C++]
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.print("Nilai: ");
+  Serial.println(123);
+  delay(500);
+}
+\end{lstlisting}
+
+\kode{print} menulis tanpa pindah baris, \kode{println} menulis lalu
+pindah baris. Serial Monitor adalah alat debug utama kita, terutama
+untuk membaca sensor di pertemuan 4.
+
+\hypertarget{praktik-terpandu-jalur-simulator}{%
+\section{Praktik Terpandu: Jalur
+Simulator}\label{praktik-terpandu-jalur-simulator}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Buat circuit baru di Tinkercad, lalu seret \textbf{Arduino Uno R3}.
+\item
+  Klik \textbf{Code}, ubah dari \textbf{Blocks} menjadi \textbf{Text},
+  lalu setujui penggantian kode.
+\item
+  Ketik ulang program Blink, lalu klik \textbf{Start Simulation}. LED L
+  berkedip.
+\item
+  Buka \textbf{Serial Monitor} di bagian bawah jendela kode. Jalankan
+  contoh \kode{02\_serial\_monitor}.
+\item
+  Tambahkan LED dan resistor 220 \(\Omega\) di breadboard: pin 9,
+  resistor, anoda LED, katoda ke GND. Jalankan contoh
+  \kode{03\_fungsi\_kedip}.
+\end{enumerate}
+
+Jika kode salah, Tinkercad menampilkan pesan error di bawah jendela
+kode. Baca nomor barisnya.
+
+\hypertarget{praktik-terpandu-jalur-alat}{%
+\section{Praktik Terpandu: Jalur
+Alat}\label{praktik-terpandu-jalur-alat}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Pasang \textbf{Arduino IDE} dari
+  \kode{arduino.\allowbreak{}cc/\allowbreak{}en/\allowbreak{}software}.
+\item
+  Sambungkan Arduino dengan kabel USB, lalu pilih \textbf{Arduino Uno}
+  dan port yang muncul.
+\item
+  Buka file \kode{.ino} dari folder contoh, lalu klik \textbf{Upload}
+  (tanda panah).
+\item
+  Buka \textbf{Tools, Serial Monitor}, lalu pilih kecepatan \textbf{9600
+  baud}.
+\end{enumerate}
+
+\begin{catatan}
+
+Arduino Uno tiruan (\emph{clone}) biasanya memakai chip USB CH340. Jika
+port tidak muncul di Windows, pasang driver CH340 dari situs pembuat
+chip.
+
+\end{catatan}
+
+\hypertarget{rangkuman}{%
+\section{Rangkuman}\label{rangkuman}}
+
+\begin{itemize}
+\tightlist
+\item
+  \kode{setup()} sekali, \kode{loop()} berulang.
+\item
+  Beri nama pin dengan \kode{const int}.
+\item
+  Fungsi membuat program rapi dan bisa dipakai ulang.
+\item
+  Serial Monitor adalah jendela untuk melihat isi program yang berjalan.
+\end{itemize}
+
+\hypertarget{untuk-pemateri-rencana-90-menit}{%
+\section{Untuk Pemateri: Rencana 90
+Menit}\label{untuk-pemateri-rencana-90-menit}}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Waktu & Kegiatan \\
+\midrule\noalign{}
+10 menit & Review Hukum Ohm dan rangkaian LED \\
+10 menit & Mengenal Arduino dan struktur program \\
+15 menit & Blink di Tinkercad, bersama-sama \\
+20 menit & Variabel, if, for, fungsi \\
+15 menit & Serial Monitor dan LED eksternal \\
+10 menit & Demo upload ke Arduino asli, jika ada \\
+10 menit & Cek pemahaman dan penjelasan tugas \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+\end{document}

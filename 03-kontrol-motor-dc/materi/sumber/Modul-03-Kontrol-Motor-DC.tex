@@ -1,0 +1,315 @@
+\documentclass[12pt,a4paper]{article}
+% Sumber modul AMOLED. Compile dengan pdflatex (TeX Live atau Overleaf), dua kali.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{\hyphenpenalty=10000 \exhyphenpenalty=10000 \AtBeginDocument{\renewcommand{\contentsname}{Daftar Isi}}}
+\usepackage{amssymb}
+\usepackage{geometry,setspace,parskip,titlesec,xcolor,listings,enumitem,fancyhdr}
+\usepackage{booktabs,array,calc,tcolorbox,microtype}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\tcbuselibrary{breakable}
+\geometry{left=2.7cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=3em
+\definecolor{amoledgreen}{RGB}{22,74,128}
+\definecolor{softgreen}{RGB}{230,239,248}
+\definecolor{codebg}{RGB}{246,248,247}
+\definecolor{codeborder}{RGB}{208,220,214}
+\definecolor{darkgray}{RGB}{55,65,75}
+\definecolor{warningyellow}{RGB}{255,247,220}
+\definecolor{warningborder}{RGB}{214,170,60}
+\hypersetup{colorlinks=true,linkcolor=amoledgreen,urlcolor=amoledgreen,pdftitle={Kontrol Motor DC},pdfauthor={Study Club Tecro}}
+\titleformat{\section}{\Large\bfseries\color{amoledgreen}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{darkgray}}{\thesubsection}{0.6em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\kode}[1]{\texttt{\small #1}}
+\newcommand{\real}[1]{#1}
+\newcounter{none}
+\renewcommand{\arraystretch}{1.25}
+\newtcolorbox{catatan}{breakable,colback=warningyellow,colframe=warningborder,arc=1.5mm,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=10pt,after skip=10pt}
+\lstdefinelanguage{Kotlin}{morekeywords={val,var,fun,class,data,return,if,else,when,is,null,true,false,override,private,const,companion,object,import,package,for,in,while,super,this,or,lateinit},sensitive=true,morecomment=[l]{//},morestring=[b]"}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{amoledgreen}\bfseries,commentstyle=\color{gray},stringstyle=\color{brown!80!black},frame=single,rulecolor=\color{codeborder},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=4,xleftmargin=8pt,xrightmargin=8pt,aboveskip=10pt,belowskip=8pt}
+\usepackage{needspace}
+\let\sectionasli\section
+\renewcommand{\section}{\needspace{9\baselineskip}\sectionasli}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{15pt}
+\lhead{\small PROJECT TECRO}\rhead{\small Pertemuan 3}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries PROJECT TECRO\par}
+\vspace{1.5cm}
+{\Huge\bfseries\color{amoledgreen} Kontrol Motor DC\par}
+\vspace{0.6cm}
+{\Large Fase 1 Fondasi -- Pertemuan 3\par}
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=softgreen,colframe=amoledgreen,width=0.85\textwidth,arc=2mm,boxrule=0.8pt]
+\centering\textbf{Fokus Belajar}\par\smallskip Driver motor, H-bridge, PWM, dan fungsi gerak robot.
+\end{tcolorbox}
+\vfill
+{\large Study Club Tecro (Technology \& Robotics)\par}
+\vspace{0.3cm}
+{\large HIMATIF Universitas Darussalam Gontor\par}
+\vspace{1cm}
+\end{titlepage}
+\tableofcontents
+\newpage
+\hypertarget{pendahuluan}{%
+\section{Pendahuluan}\label{pendahuluan}}
+
+Robot kita bergerak dengan dua motor DC, satu untuk roda kiri dan satu
+untuk roda kanan. Hari ini kita belajar menyuruh motor maju, mundur,
+berbelok, dan mengatur kecepatannya.
+
+\hypertarget{tujuan-pembelajaran}{%
+\subsection{Tujuan Pembelajaran}\label{tujuan-pembelajaran}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Menjelaskan mengapa motor tidak boleh disambung langsung ke pin
+  Arduino.
+\item
+  Menjelaskan cara kerja H-bridge untuk membalik arah motor.
+\item
+  Mengatur kecepatan motor dengan PWM.
+\item
+  Membuat fungsi gerak: maju, mundur, belok, berhenti.
+\end{enumerate}
+
+\hypertarget{mengapa-butuh-driver-motor}{%
+\section{Mengapa Butuh Driver Motor}\label{mengapa-butuh-driver-motor}}
+
+Satu pin Arduino hanya aman mengeluarkan arus sekitar 20 mA. Motor DC
+kecil bisa menarik ratusan mA, apalagi saat mulai berputar. Menyambung
+motor langsung ke pin dapat merusak Arduino.
+
+\textbf{Driver motor} bekerja seperti saklar besar. Arduino cukup
+mengirim sinyal kecil, sedangkan arus besar untuk motor diambil langsung
+dari baterai.
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+& Simulator & Robot asli \\
+\midrule\noalign{}
+Driver & IC L293D & Modul L298N \\
+Jumlah motor & 2 & 2 \\
+Pin kendali & EN, IN1 sampai IN4 & ENA, ENB, IN1 sampai IN4 \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Tinkercad belum menyediakan L298N, jadi kita memakai L293D. Cara kerja
+dan kodenya \textbf{sama}, karena keduanya adalah H-bridge ganda dengan
+pin kendali yang setara.
+
+\hypertarget{h-bridge-membalik-arah-motor}{%
+\section{H-bridge: Membalik Arah
+Motor}\label{h-bridge-membalik-arah-motor}}
+
+Motor DC berbalik arah jika kutubnya ditukar. H-bridge melakukannya
+dengan empat saklar yang dikendalikan dua pin input.
+
+\begin{center}\begin{tabular}{@{}ccl@{}}
+\toprule\noalign{}
+IN1 & IN2 & Motor kiri \\
+\midrule\noalign{}
+HIGH & LOW & Maju \\
+LOW & HIGH & Mundur \\
+LOW & LOW & Berhenti (meluncur) \\
+HIGH & HIGH & Berhenti (direm) \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Motor kanan diatur dengan cara yang sama oleh IN3 dan IN4.
+
+\hypertarget{pwm-mengatur-kecepatan}{%
+\section{PWM: Mengatur Kecepatan}\label{pwm-mengatur-kecepatan}}
+
+PWM (\emph{Pulse Width Modulation}) menyalakan dan mematikan listrik
+sangat cepat. Semakin lama bagian "nyala", semakin cepat motor berputar.
+
+\begin{lstlisting}[language=C++]
+analogWrite(ENA, 0);     // diam
+analogWrite(ENA, 128);   // sekitar setengah kecepatan
+analogWrite(ENA, 255);   // kecepatan penuh
+\end{lstlisting}
+
+\kode{analog\allowbreak{}Write} hanya bekerja di pin bertanda
+\textasciitilde. Karena itu ENA dan ENB dipasang di pin 5 dan 6.
+
+\begin{catatan}
+
+Motor kecil biasanya tidak berputar di PWM yang sangat rendah karena
+gesekan. Catat nilai PWM terkecil yang membuat robotmu mulai bergerak.
+
+\end{catatan}
+
+\hypertarget{tabel-pin-standar-tecro}{%
+\section{Tabel Pin Standar Tecro}\label{tabel-pin-standar-tecro}}
+
+Semua contoh kode Tecro memakai pin berikut. Jangan diubah agar kode
+antar-pertemuan tetap cocok.
+
+\begin{center}\begin{tabular}{@{}lcll@{}}
+\toprule\noalign{}
+Fungsi & Pin Arduino & L293D (simulator) & L298N (robot asli) \\
+\midrule\noalign{}
+Kecepatan motor kiri & 5 & Kaki 1 (Enable 1,2) & ENA (lepas jumper) \\
+Arah motor kiri & 7 & Kaki 2 (Input 1) & IN1 \\
+Arah motor kiri & 8 & Kaki 7 (Input 2) & IN2 \\
+Kecepatan motor kanan & 6 & Kaki 9 (Enable 3,4) & ENB (lepas jumper) \\
+Arah motor kanan & 9 & Kaki 10 (Input 3) & IN3 \\
+Arah motor kanan & 10 & Kaki 15 (Input 4) & IN4 \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Sambungan daya:
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+Sambungan & L293D (simulator) & L298N (robot asli) \\
+\midrule\noalign{}
+Motor kiri & Kaki 3 dan 6 & OUT1 dan OUT2 \\
+Motor kanan & Kaki 11 dan 14 & OUT3 dan OUT4 \\
+Logika 5 V & Kaki 16 ke 5V Arduino & Pin 5V (lihat catatan) \\
+Daya motor & Kaki 8 ke + baterai & Terminal 12V ke + baterai \\
+GND & Kaki 4, 5, 12, 13 & Terminal GND \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\begin{catatan}
+
+\textbf{GND harus disatukan.} GND baterai, GND driver, dan GND Arduino
+wajib tersambung. Tanpa itu, sinyal dari Arduino tidak punya titik acuan
+dan motor bergerak kacau.
+
+\end{catatan}
+
+\hypertarget{fungsi-gerak}{%
+\section{Fungsi Gerak}\label{fungsi-gerak}}
+
+\begin{lstlisting}[language=C++]
+void aturMotor(int kiriA, int kiriB, int kananA, int kananB, int kecepatan) {
+  digitalWrite(IN1, kiriA);
+  digitalWrite(IN2, kiriB);
+  digitalWrite(IN3, kananA);
+  digitalWrite(IN4, kananB);
+  analogWrite(ENA, kecepatan);
+  analogWrite(ENB, kecepatan);
+}
+
+void maju(int kecepatan)      { aturMotor(HIGH, LOW, HIGH, LOW, kecepatan); }
+void mundur(int kecepatan)    { aturMotor(LOW, HIGH, LOW, HIGH, kecepatan); }
+void putarKiri(int kecepatan) { aturMotor(LOW, HIGH, HIGH, LOW, kecepatan); }
+void berhenti()               { aturMotor(LOW, LOW, LOW, LOW, 0); }
+\end{lstlisting}
+
+Robot berbelok karena kedua roda berputar dengan kecepatan berbeda. Roda
+kiri lebih lambat membuat robot berbelok ke kiri. Cara ini disebut
+\textbf{differential drive}.
+
+\hypertarget{praktik-terpandu-jalur-simulator}{%
+\section{Praktik Terpandu: Jalur
+Simulator}\label{praktik-terpandu-jalur-simulator}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Seret \textbf{Arduino Uno R3}, \textbf{Breadboard Small},
+  \textbf{H-bridge Motor Driver (L293D)}, dua \textbf{Hobby Gearmotor},
+  dan satu baterai \textbf{9V}.
+\item
+  Tancapkan L293D melintasi celah tengah breadboard.
+\item
+  Sambungkan semua kabel sesuai tabel pin di atas. Beri warna kabel:
+  merah untuk +, hitam untuk GND.
+\item
+  Satukan GND baterai dengan GND Arduino.
+\item
+  Salin contoh \kode{01\_maju\_mundur}, lalu jalankan simulasi.
+  Perhatikan angka RPM dan arah putaran di setiap motor.
+\item
+  Jalankan contoh \kode{02\_kecepatan\_pwm}. Amati RPM naik dan turun.
+\end{enumerate}
+
+\hypertarget{praktik-terpandu-jalur-alat}{%
+\section{Praktik Terpandu: Jalur
+Alat}\label{praktik-terpandu-jalur-alat}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Lepas jumper ENA dan ENB di modul L298N, lalu sambungkan pinnya ke pin
+  5 dan 6.
+\item
+  Pasang baterai 2 \(\times\) 18650 (sekitar 7,4 V) ke terminal 12V dan
+  GND, \textbf{lewat saklar}.
+\item
+  Sambungkan GND L298N ke GND Arduino.
+\item
+  \textbf{Angkat robot} sehingga roda tidak menyentuh meja, lalu unggah
+  \kode{01\_maju\_mundur}.
+\item
+  Jika satu roda berputar terbalik, tukar dua kabel motor itu di
+  terminal OUT. Jangan mengubah kode.
+\end{enumerate}
+
+\begin{catatan}
+
+Baterai lithium 18650 menyimpan energi besar. Jangan sampai kutub + dan
+- bersentuhan langsung, jangan diisi tanpa pengawasan, dan lepaskan dari
+robot setelah latihan.
+
+\end{catatan}
+
+\begin{catatan}
+
+L298N menurunkan tegangan sekitar 2 V. Dengan baterai 7,4 V, motor
+menerima sekitar 5 V, cukup untuk motor TT kuning.
+
+\end{catatan}
+
+\hypertarget{rangkuman}{%
+\section{Rangkuman}\label{rangkuman}}
+
+\begin{itemize}
+\tightlist
+\item
+  Motor dikendalikan lewat driver, bukan langsung dari pin.
+\item
+  IN1 dan IN2 menentukan arah, ENA menentukan kecepatan.
+\item
+  Belok terjadi karena perbedaan kecepatan roda kiri dan kanan.
+\item
+  GND semua bagian harus disatukan.
+\end{itemize}
+
+\hypertarget{untuk-pemateri-rencana-90-menit}{%
+\section{Untuk Pemateri: Rencana 90
+Menit}\label{untuk-pemateri-rencana-90-menit}}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Waktu & Kegiatan \\
+\midrule\noalign{}
+10 menit & Review program Arduino \\
+15 menit & Driver motor, H-bridge, PWM \\
+10 menit & Tabel pin standar dan aturan GND \\
+35 menit & Praktik rangkaian motor di Tinkercad \\
+10 menit & Demo L298N asli dengan roda diangkat, jika ada \\
+10 menit & Cek pemahaman dan penjelasan tugas \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Sediakan gambar rangkaian lengkap di proyektor. Rangkaian L293D adalah
+rangkaian terpanjang sejauh ini, dan salah satu kabel sering terlewat.
+\end{document}

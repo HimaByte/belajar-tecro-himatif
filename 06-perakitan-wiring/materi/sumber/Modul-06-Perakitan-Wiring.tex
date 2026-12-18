@@ -1,0 +1,335 @@
+\documentclass[12pt,a4paper]{article}
+% Sumber modul AMOLED. Compile dengan pdflatex (TeX Live atau Overleaf), dua kali.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{\hyphenpenalty=10000 \exhyphenpenalty=10000 \AtBeginDocument{\renewcommand{\contentsname}{Daftar Isi}}}
+\usepackage{amssymb}
+\usepackage{geometry,setspace,parskip,titlesec,xcolor,listings,enumitem,fancyhdr}
+\usepackage{booktabs,array,calc,tcolorbox,microtype}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\tcbuselibrary{breakable}
+\geometry{left=2.7cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=3em
+\definecolor{amoledgreen}{RGB}{22,74,128}
+\definecolor{softgreen}{RGB}{230,239,248}
+\definecolor{codebg}{RGB}{246,248,247}
+\definecolor{codeborder}{RGB}{208,220,214}
+\definecolor{darkgray}{RGB}{55,65,75}
+\definecolor{warningyellow}{RGB}{255,247,220}
+\definecolor{warningborder}{RGB}{214,170,60}
+\hypersetup{colorlinks=true,linkcolor=amoledgreen,urlcolor=amoledgreen,pdftitle={Perakitan dan Wiring},pdfauthor={Study Club Tecro}}
+\titleformat{\section}{\Large\bfseries\color{amoledgreen}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{darkgray}}{\thesubsection}{0.6em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\kode}[1]{\texttt{\small #1}}
+\newcommand{\real}[1]{#1}
+\newcounter{none}
+\renewcommand{\arraystretch}{1.25}
+\newtcolorbox{catatan}{breakable,colback=warningyellow,colframe=warningborder,arc=1.5mm,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=10pt,after skip=10pt}
+\lstdefinelanguage{Kotlin}{morekeywords={val,var,fun,class,data,return,if,else,when,is,null,true,false,override,private,const,companion,object,import,package,for,in,while,super,this,or,lateinit},sensitive=true,morecomment=[l]{//},morestring=[b]"}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{amoledgreen}\bfseries,commentstyle=\color{gray},stringstyle=\color{brown!80!black},frame=single,rulecolor=\color{codeborder},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=4,xleftmargin=8pt,xrightmargin=8pt,aboveskip=10pt,belowskip=8pt}
+\usepackage{needspace}
+\let\sectionasli\section
+\renewcommand{\section}{\needspace{9\baselineskip}\sectionasli}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{15pt}
+\lhead{\small PROJECT TECRO}\rhead{\small Pertemuan 6}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries PROJECT TECRO\par}
+\vspace{1.5cm}
+{\Huge\bfseries\color{amoledgreen} Perakitan dan Wiring\par}
+\vspace{0.6cm}
+{\Large Fase 1 Fondasi -- Pertemuan 6\par}
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=softgreen,colframe=amoledgreen,width=0.85\textwidth,arc=2mm,boxrule=0.8pt]
+\centering\textbf{Fokus Belajar}\par\smallskip Menggabungkan semua bagian menjadi robot utuh, virtual maupun fisik.
+\end{tcolorbox}
+\vfill
+{\large Study Club Tecro (Technology \& Robotics)\par}
+\vspace{0.3cm}
+{\large HIMATIF Universitas Darussalam Gontor\par}
+\vspace{1cm}
+\end{titlepage}
+\tableofcontents
+\newpage
+\hypertarget{pendahuluan}{%
+\section{Pendahuluan}\label{pendahuluan}}
+
+Ini pertemuan terakhir Fase 1. Semua bagian digabung menjadi satu robot
+utuh: sensor, Arduino, driver, motor, dan baterai.
+
+Jalur simulator membangun \textbf{robot virtual lengkap} di Tinkercad
+sekaligus rencana perakitannya. Jalur alat merakit \textbf{robot fisik}
+di atas chassis. Keduanya memakai program yang sama,
+\kode{robot\_tecro\_v1}.
+
+\hypertarget{tujuan-pembelajaran}{%
+\subsection{Tujuan Pembelajaran}\label{tujuan-pembelajaran}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Menyusun rangkaian lengkap line follower dengan benar.
+\item
+  Menjelaskan aliran daya dan aliran sinyal dalam robot.
+\item
+  Menjalankan program lengkap dengan kalibrasi otomatis.
+\item
+  Melakukan pemeriksaan sebelum robot pertama kali dinyalakan.
+\item
+  Mendokumentasikan wiring agar bisa diperiksa orang lain.
+\end{enumerate}
+
+\hypertarget{gambaran-robot-utuh}{%
+\section{Gambaran Robot Utuh}\label{gambaran-robot-utuh}}
+
+\begin{lstlisting}
+SENSOR x3 --(A0,A1,A2)--> ARDUINO --(pin 5-10)--> DRIVER --> MOTOR KIRI
+                             ^                      ^    \-> MOTOR KANAN
+                             | VIN                  | 12V
+BATERAI 7,4 V --saklar-------+----------------------+
+
+GND baterai, driver, Arduino, dan sensor disatukan.
+\end{lstlisting}
+
+Ada dua aliran yang harus dipisahkan dalam kepala:
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Aliran
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Dari
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ke
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Besar arus
+\end{minipage} \\
+\midrule\noalign{}
+Daya motor & Baterai & Driver, lalu motor & Besar \\
+Daya logika & Baterai lewat VIN, atau USB & Arduino dan sensor &
+Kecil \\
+Sinyal & Sensor ke Arduino, Arduino ke driver & & Sangat kecil \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\hypertarget{tabel-wiring-lengkap}{%
+\section{Tabel Wiring Lengkap}\label{tabel-wiring-lengkap}}
+
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule\noalign{}
+Dari & Ke & Keterangan \\
+\midrule\noalign{}
+Sensor kiri AO & A0 & Ujung kiri bar sensor \\
+Sensor tengah AO & A1 & Tepat di tengah \\
+Sensor kanan AO & A2 & Ujung kanan \\
+VCC semua sensor & 5V Arduino & \\
+GND semua sensor & GND Arduino & \\
+Pin 5, 7, 8 & ENA, IN1, IN2 & Motor kiri \\
+Pin 6, 9, 10 & ENB, IN3, IN4 & Motor kanan \\
++ baterai (lewat saklar) & 12V driver dan VIN Arduino & \\
+- baterai & GND driver dan GND Arduino & GND disatukan \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Pada modul sensor 5 channel, gunakan saluran paling kiri, tengah, dan
+paling kanan, lalu sambungkan pin keluaran analognya ke A0, A1, dan A2.
+
+\hypertarget{program-lengkap}{%
+\section{Program Lengkap}\label{program-lengkap}}
+
+Program \kode{robot\_tecro\_v1} menggabungkan semua materi Fase 1:
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Bagian & Asal materi \\
+\midrule\noalign{}
+Fungsi \kode{motor(pwm\allowbreak{}Kiri, pwm\allowbreak{}Kanan)} &
+Pertemuan 3 \\
+\kode{kalibrasi()} untuk tiga sensor & Pertemuan 4 \\
+Logika maju, belok, berhenti & Pertemuan 5 \\
+\kode{arah\allowbreak{}Terakhir}: mencari garis yang hilang & Tantangan
+pertemuan 5 \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Saat dinyalakan, LED pin 13 menyala selama 4 detik. Pada saat itu, geser
+robot melewati garis dan lantai. Setelah LED berkedip tiga kali,
+letakkan robot di garis.
+
+\hypertarget{praktik-terpandu-jalur-simulator}{%
+\section{Praktik Terpandu: Jalur
+Simulator}\label{praktik-terpandu-jalur-simulator}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Buka rangkaian pertemuan 5, lalu tambahkan sensor ketiga di A1
+  sehingga ada tiga pengganti sensor.
+\item
+  Tambahkan saklar (\textbf{Slideswitch}) antara + baterai dan kaki 8
+  L293D.
+\item
+  Rapikan kabel: merah untuk +, hitam untuk GND, kuning untuk sinyal
+  sensor, biru untuk sinyal motor.
+\item
+  Salin \kode{robot\_tecro\_v1}, jalankan simulasi, lalu geser slider
+  ketiga sensor selama LED menyala.
+\item
+  Uji tabel berikut dan catat hasilnya.
+\end{enumerate}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Pola sensor (kiri tengah kanan) & Motor yang benar \\
+\midrule\noalign{}
+0 1 0 & Keduanya cepat \\
+1 1 0 atau 1 0 0 & Kiri pelan, kanan cepat \\
+0 1 1 atau 0 0 1 & Kiri cepat, kanan pelan \\
+1 1 1 & Keduanya diam \\
+0 0 0 setelah 1 0 0 & Kiri diam, kanan cepat (mencari ke kiri) \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{5}
+\tightlist
+\item
+  Buat \textbf{rencana perakitan}: sketsa letak komponen di atas
+  chassis, panjang kabel, dan posisi sensor. Rencana ini dipakai ketika
+  study club sudah memiliki kit.
+\end{enumerate}
+
+\hypertarget{praktik-terpandu-jalur-alat}{%
+\section{Praktik Terpandu: Jalur
+Alat}\label{praktik-terpandu-jalur-alat}}
+
+\textbf{Merakit}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Pasang motor dan roda di chassis. Pastikan kedua motor menghadap arah
+  yang sama.
+\item
+  Pasang roda bebas (\emph{caster}) di bagian depan atau belakang sesuai
+  lubang chassis.
+\item
+  Letakkan baterai di tengah agar beban seimbang, lalu L298N dan
+  Arduino.
+\item
+  Pasang bar sensor di depan, menghadap lantai, dengan jarak terbaik
+  hasil percobaan pertemuan 4.
+\item
+  Sambungkan kabel sesuai tabel wiring. Ikat kabel dengan cable tie agar
+  tidak tersangkut roda.
+\end{enumerate}
+
+\textbf{Sebelum menyalakan pertama kali}
+
+\begin{itemize}
+\tightlist
+\item[$\square$]
+  Saklar dalam posisi mati.
+\item[$\square$]
+  Tidak ada kabel + yang menyentuh GND.
+\item[$\square$]
+  GND baterai, driver, dan Arduino tersambung.
+\item[$\square$]
+  Jumper ENA dan ENB sudah dilepas dan diganti kabel ke pin 5 dan 6.
+\item[$\square$]
+  Robot diangkat, roda tidak menyentuh meja.
+\end{itemize}
+
+\textbf{Urutan uji}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Unggah \kode{01\_maju\_mundur} (pertemuan 3). Pastikan arah kedua roda
+  benar.
+\item
+  Unggah \kode{01\_baca\_sensor} (pertemuan 4). Pastikan ketiga sensor
+  bereaksi di atas lakban.
+\item
+  Unggah \kode{robot\_tecro\_v1}. Kalibrasi, lalu uji di lintasan lurus.
+\end{enumerate}
+
+\begin{catatan}
+
+Jika ada bau terbakar, komponen panas, atau asap, segera matikan saklar
+dan cabut baterai.
+
+\end{catatan}
+
+\hypertarget{persiapan-lintasan-fase-2}{%
+\section{Persiapan Lintasan Fase 2}\label{persiapan-lintasan-fase-2}}
+
+Fase 2 membutuhkan lintasan. Siapkan sejak sekarang:
+
+\begin{center}\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bahan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ukuran
+\end{minipage} \\
+\midrule\noalign{}
+Alas putih: banner, MMT, atau karton disambung & Sekitar 1 \(\times\) 2
+m \\
+Lakban hitam atau isolasi listrik & Lebar 18 sampai 25 mm \\
+Bentuk awal & Oval dengan radius tikungan minimal 20 cm \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Hindari alas yang mengkilap, karena pantulannya bisa mengacaukan sensor.
+
+\hypertarget{rangkuman-fase-1}{%
+\section{Rangkuman Fase 1}\label{rangkuman-fase-1}}
+
+Kamu sudah mempelajari listrik, pemrograman Arduino, motor, sensor, dan
+logika kendali. Semua bagian itu kini bekerja bersama dalam satu robot,
+entah virtual maupun fisik.
+
+Di Fase 2, robot ini dikalibrasi lebih teliti dan diajari berbelok
+dengan halus memakai PID.
+
+\hypertarget{untuk-pemateri-rencana-90-menit}{%
+\section{Untuk Pemateri: Rencana 90
+Menit}\label{untuk-pemateri-rencana-90-menit}}
+
+\begin{center}\begin{tabular}{@{}ll@{}}
+\toprule\noalign{}
+Waktu & Kegiatan \\
+\midrule\noalign{}
+10 menit & Review logika on-off \\
+15 menit & Gambaran robot utuh: daya dan sinyal \\
+35 menit & Praktik rangkaian lengkap atau perakitan \\
+15 menit & Uji tabel pola sensor, atau uji di lintasan lurus \\
+15 menit & Rencana lintasan, penjelasan tugas dan sertifikat Fase 1 \\
+\bottomrule
+\end{tabular}\end{center}\vspace{8pt}
+
+Jika kit terbatas, bagi peserta per kelompok. Satu kelompok merakit kit
+asli sementara kelompok lain menyelesaikan robot virtual, lalu
+bergantian menguji di lintasan.
+\end{document}
